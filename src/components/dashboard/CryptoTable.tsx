@@ -101,7 +101,7 @@ export default function CryptoTable({ query = '' }: { query?: string }) {
         ? 'Loading your watchlist...'
         : query
           ? 'No coins found'
-          : 'No coins yet. Press the star next to a coin to add it'
+          : 'No coins yet. Choose coins, then press the star ☆ on the left'
 
   return (
     <div className="card overflow-hidden">
@@ -248,7 +248,12 @@ export default function CryptoTable({ query = '' }: { query?: string }) {
               <AuthButton />
             </div>
           ) : (
-            <p className="py-8 text-center text-dark-400">{emptyText}</p>
+            <div className="flex flex-col items-center gap-4 py-8">
+              <p className="text-dark-400">{emptyText}</p>
+              {onWatchlist && watchlist.loaded && !isPlaceholderData && (
+                <button onClick={() => setFilter('all')} className="btn-primary">Choose coins</button>
+              )}
+            </div>
           ))}
       </div>
     </div>
