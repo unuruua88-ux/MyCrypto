@@ -17,12 +17,7 @@ const features: PlanFeature[] = [
   { name: 'Market overview', free: true, pro: true },
   { name: 'MetaMask integration', free: true, pro: true },
   { name: 'AI chart analysis', free: '3/day', pro: 'Unlimited' },
-  { name: 'Trading alerts (Email)', free: false, pro: true },
-  { name: 'Advanced indicators', free: false, pro: true },
   { name: 'Portfolio tracking', free: false, pro: true },
-  { name: 'Export reports', free: false, pro: true },
-  { name: 'Priority support', free: false, pro: true },
-  { name: 'API access', free: false, pro: true },
 ]
 
 interface SubscriptionInfo {
@@ -362,10 +357,6 @@ function PricingContent() {
         <div className="flex items-center gap-2">
           <Check className="w-4 h-4 text-accent-green" />
           <span>Cancel Anytime</span>
-        </div>
-        <div className="flex items-center gap-2">
-          <Check className="w-4 h-4 text-accent-green" />
-          <span>24/7 Support</span>
         </div>
       </div>
     </div>
