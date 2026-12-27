@@ -1,0 +1,182 @@
+// Prisma schema for Crypto Trading Platform
+// AWS RDS PostgreSQL
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// NextAuth.js Models
+model Account {
+  id                String  @id @default(cuid())
+  userId            String
+  type              String
+  provider          String
+  providerAccountId String
+  refresh_token     String? 
+  access_token      String? 
+  expires_at        Int?
+  token_type        String?
+  scope             String?
+  id_token          String? 
+  session_state     String?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerAccountId])
+}
+
+model Session {
+  id           String   @id @default(cuid())
+  sessionToken String   @unique
+  userId       String
+  expires      DateTime
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model User {
+  id            String    @id @default(cuid())
+  name          String?
+  email         String?   @unique
+  emailVerified DateTime?
+  image         String?
+  accounts      Account[]
+  sessions      Session[]
+
+  // Custom fields
+  walletAddress String?   @unique
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  // Relations
+  portfolio     Portfolio[]
+  watchlist     Watchlist[]
+  trades        Trade[]
+  analyses      ChartAnalysis[]
+  alerts        Alert[]
+}
+
+model VerificationToken {
+  identifier String
+  token      String   @unique
+  expires    DateTime
+
+  @@unique([identifier, token])
+}
+
+// Portfolio - User's crypto holdings
+model Portfolio {
+  id        String   @id @default(cuid())
+  userId    String
+  symbol    String   // BTC, ETH, etc.
+  name      String   // Bitcoin, Ethereum
+  amount    Float    // Quantity held
+  avgPrice  Float    // Average buy price
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, symbol])
+}
+
+// Watchlist - Coins user is watching
+model Watchlist {
+  id        String   @id @default(cuid())
+  userId    String
+  symbol    String
+  name      String
+  addedAt   DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, symbol])
+}
+
+// Trade History
+model Trade {
+  id          String    @id @default(cuid())
+  userId      String
+  symbol      String    // BTC, ETH
+  type        TradeType // BUY, SELL
+  amount      Float     // Quantity
+  price       Float     // Price at trade
+  total       Float     // Total value
+  status      TradeStatus @default(COMPLETED)
+  executedAt  DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+enum TradeType {
+  BUY
+  SELL
+}
+
+enum TradeStatus {
+  PENDING
+  COMPLETED
+  CANCELLED
+  FAILED
+}
+
+// AI Chart Analysis
+model ChartAnalysis {
+  id            String   @id @default(cuid())
+  userId        String
+  imageUrl      String   // S3 URL
+  symbol        String?  // Detected or user-provided
+  timeframe     String?  // 1H, 4H, 1D
+
+  // AI Analysis Results
+  trend         String?  // BULLISH, BEARISH, NEUTRAL
+  entryPoint    Float?
+  stopLoss      Float?
+  takeProfit1   Float?
+  takeProfit2   Float?
+  takeProfit3   Float?
+  riskReward    Float?
+  confidence    Float?   // AI confidence %
+  analysis      String?   // Full AI response
+
+  createdAt     DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+// Price Alerts
+model Alert {
+  id          String      @id @default(cuid())
+  userId      String
+  symbol      String
+  targetPrice Float
+  condition   AlertCondition // ABOVE, BELOW
+  isActive    Boolean     @default(true)
+  triggered   Boolean     @default(false)
+  triggeredAt DateTime?
+  createdAt   DateTime    @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+enum AlertCondition {
+  ABOVE
+  BELOW
+}
+
+// Market Data Cache (optional - for caching CoinGecko data)
+model CoinCache {
+  id            String   @id @default(cuid())
+  symbol        String   @unique
+  name          String
+  currentPrice  Float
+  priceChange24h Float
+  marketCap     Float
+  volume24h     Float
+  image         String?
+  updatedAt     DateTime @updatedAt
+}
