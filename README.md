@@ -2,6 +2,8 @@
 
 Энэ хичээлд **AWS Cognito**-д Google Sign-In нэмж, социал нэвтрэлт тохируулна.
 
+**Live:** https://mycrypto-unur.vercel.app
+
 **GitHub Repo:** https://github.com/baljir0901/17-3-google-auth
 
 ---
