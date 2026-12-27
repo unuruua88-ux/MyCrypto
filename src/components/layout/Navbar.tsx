@@ -1,27 +1,16 @@
 'use client'
 
-import { useState } from 'react'
-import { Search, Bell } from 'lucide-react'
+import { Bell } from 'lucide-react'
 import WalletButton from '@/components/wallet/WalletButton'
 import AuthButton from '@/components/auth/AuthButton'
+import SearchBox from '@/components/layout/SearchBox'
 
 export default function Navbar() {
-  const [searchQuery, setSearchQuery] = useState('')
-
   return (
     <header className="h-16 bg-dark-800 border-b border-dark-600 flex items-center justify-between px-6">
       {/* Search */}
       <div className="flex items-center gap-4 flex-1 max-w-xl">
-        <div className="relative flex-1">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-dark-400" />
-          <input
-            type="text"
-            placeholder="Search coins, pairs..."
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            className="input-dark w-full pl-10"
-          />
-        </div>
+        <SearchBox />
       </div>
 
       {/* Right Side */}

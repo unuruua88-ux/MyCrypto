@@ -2,15 +2,7 @@
 
 import { useQuery } from '@tanstack/react-query'
 import { TrendingUp, TrendingDown } from 'lucide-react'
-
-interface Coin {
-  id: string
-  symbol: string
-  name: string
-  image: string
-  current_price: number
-  price_change_percentage_24h: number | null
-}
+import type { Coin } from '@/lib/coins'
 
 export default function MarketOverview() {
   const { data, isLoading } = useQuery<Coin[]>({

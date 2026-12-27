@@ -1,6 +1,7 @@
 'use client'
 
 import { useState, useEffect } from 'react'
+import { searchCoins } from '@/lib/coins'
 import { Star, TrendingUp, TrendingDown, ArrowUpDown, Loader2 } from 'lucide-react'
 
 interface CryptoData {
@@ -22,7 +23,7 @@ const formatNumber = (num: number) => {
   return `$${num.toLocaleString()}`
 }
 
-export default function CryptoTable() {
+export default function CryptoTable({ query = '' }: { query?: string }) {
   const [cryptoData, setCryptoData] = useState<CryptoData[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
@@ -40,7 +41,7 @@ export default function CryptoTable() {
   const fetchCryptoData = async () => {
     try {
       // Use our server-side API route to avoid CORS and rate limits
-      const response = await fetch('/api/crypto')
+      const response = await fetch(query ? '/api/crypto?limit=250' : '/api/crypto')
       if (!response.ok) throw new Error('Failed to fetch data')
       const data = await response.json()
       setCryptoData(data)
@@ -69,7 +70,7 @@ export default function CryptoTable() {
   }
 
   const getFilteredData = () => {
-    let filtered = [...cryptoData]
+    let filtered = query ? searchCoins(cryptoData, query) : [...cryptoData]
 
     switch (filter) {
       case 'watchlist':
@@ -239,6 +240,9 @@ export default function CryptoTable() {
             ))}
           </tbody>
         </table>
+        {!getFilteredData().length && (
+          <p className="py-8 text-center text-dark-400">No coins found</p>
+        )}
       </div>
     </div>
   )
