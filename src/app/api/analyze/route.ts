@@ -23,17 +23,19 @@ const SCHEMA = {
     takeProfit1: price,
     takeProfit2: price,
     takeProfit3: price,
-    riskReward: price,
     confidence: { type: 'INTEGER' },
     analysis: { type: 'STRING' },
   },
-  required: ['isChart', 'trend', 'confidence', 'analysis'],
+  required: [
+    'isChart', 'symbol', 'timeframe', 'trend', 'entryPoint', 'stopLoss',
+    'takeProfit1', 'takeProfit2', 'takeProfit3', 'confidence', 'analysis',
+  ],
 }
 
 const PROMPT = `You are an expert technical analyst. Analyze this trading chart image.
 - Set isChart to false if the image is not a price chart.
 - Read the symbol, timeframe and prices from the image. Use null for anything you cannot read; never invent prices.
-- Give entry, stop loss, three take profit levels and the risk/reward ratio (reward divided by risk, e.g. 2.5).
+- Give entry, stop loss and three take profit levels, based on the price scale.
 - confidence is 0-100.
 - analysis: trend, support and resistance, visible indicators, and the main risk. Plain text, no markdown.`
 
@@ -87,6 +89,14 @@ export async function POST(request: NextRequest) {
     const parts: { text?: string }[] = (await response.json()).candidates?.[0]?.content?.parts ?? []
     const { isChart, ...result } = JSON.parse(parts.map((part) => part.text ?? '').join(''))
     if (!isChart) return fail('This image does not look like a price chart', 422)
+
+    // Харьцааг AI-аар таалгахгүй, үнээс нь бодно: сүүлийн зорилт хүртэлх ашиг / эрсдэл
+    const { entryPoint, stopLoss, takeProfit3 } = result
+    const risk = Math.abs(entryPoint - stopLoss)
+    result.riskReward =
+      entryPoint != null && stopLoss != null && takeProfit3 != null && risk > 0
+        ? Math.round((Math.abs(takeProfit3 - entryPoint) / risk) * 10) / 10
+        : null
 
     // Түүх хадгална, мөн өдрийн хязгаарыг үүгээр тоолно. Зургийг өөрийг нь хадгалахгүй.
     await prisma.chartAnalysis.create({
