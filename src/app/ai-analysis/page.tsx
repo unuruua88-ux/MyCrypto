@@ -2,6 +2,7 @@
 
 import { useState, useRef } from 'react'
 import { signIn, useSession } from 'next-auth/react'
+import { formatPrice } from '@/lib/format'
 import { Upload, Brain, Target, AlertTriangle, TrendingUp, Loader2, X, Image as ImageIcon } from 'lucide-react'
 
 interface AnalysisResult {
@@ -17,10 +18,6 @@ interface AnalysisResult {
   confidence: number
   analysis: string
 }
-
-// AI зургаас уншиж чадаагүй үнийг зураасаар үзүүлнэ
-const formatPrice = (value?: number | null) =>
-  value == null ? '—' : value.toLocaleString(undefined, { maximumFractionDigits: 8 })
 
 // Том зургийг жижигрүүлж илгээнэ (Vercel нэг хүсэлтэд 4.5 MB хүртэл авна)
 async function readImage(file: File) {

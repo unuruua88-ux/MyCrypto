@@ -179,9 +179,6 @@ export default function CryptoTable() {
               <th className="text-right py-3 px-4 text-dark-400 font-medium text-sm">
                 Volume (24h)
               </th>
-              <th className="text-right py-3 px-4 text-dark-400 font-medium text-sm">
-                Action
-              </th>
             </tr>
           </thead>
           <tbody>
@@ -237,11 +234,6 @@ export default function CryptoTable() {
                 </td>
                 <td className="py-4 px-4 text-right text-dark-400">
                   {formatNumber(crypto.total_volume)}
-                </td>
-                <td className="py-4 px-4 text-right">
-                  <button className="px-3 py-1.5 bg-accent-blue/10 text-accent-blue rounded-lg text-sm font-medium hover:bg-accent-blue/20 transition-colors">
-                    Trade
-                  </button>
                 </td>
               </tr>
             ))}

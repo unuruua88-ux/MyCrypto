@@ -4,12 +4,9 @@ import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import {
   LayoutDashboard,
-  LineChart,
   Wallet,
   Brain,
   History,
-  Bell,
-  Settings,
   TrendingUp,
   Crown,
 } from 'lucide-react'
@@ -19,11 +16,8 @@ const menuItems = [
   { name: 'Markets', href: '/markets', icon: TrendingUp },
   { name: 'Portfolio', href: '/portfolio', icon: Wallet },
   { name: 'AI Analysis', href: '/ai-analysis', icon: Brain },
-  { name: 'Trade', href: '/trade', icon: LineChart },
   { name: 'History', href: '/history', icon: History },
-  { name: 'Alerts', href: '/alerts', icon: Bell },
   { name: 'Pricing', href: '/pricing', icon: Crown },
-  { name: 'Settings', href: '/settings', icon: Settings },
 ]
 
 export default function Sidebar() {
