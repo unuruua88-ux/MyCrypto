@@ -1,7 +1,10 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useState } from 'react'
+import { useQuery } from '@tanstack/react-query'
+import AuthButton from '@/components/auth/AuthButton'
 import { fetchCoins, searchCoins } from '@/lib/coins'
+import { useWatchlist } from '@/lib/useWatchlist'
 import { Star, TrendingUp, TrendingDown, ArrowUpDown, Loader2 } from 'lucide-react'
 
 interface CryptoData {
@@ -24,32 +27,18 @@ const formatNumber = (num: number) => {
 }
 
 export default function CryptoTable({ query = '' }: { query?: string }) {
-  const [cryptoData, setCryptoData] = useState<CryptoData[]>([])
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState<string | null>(null)
   const [sortBy, setSortBy] = useState<string>('market_cap')
   const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('desc')
-  const [watchlist, setWatchlist] = useState<string[]>(['bitcoin', 'ethereum'])
+  const watchlist = useWatchlist()
   const [filter, setFilter] = useState<'all' | 'watchlist' | 'gainers' | 'losers'>('all')
 
-  useEffect(() => {
-    fetchCryptoData()
-    const interval = setInterval(fetchCryptoData, 30000) // Refresh every 30 seconds
-    return () => clearInterval(interval)
-  }, [])
-
-  const fetchCryptoData = async () => {
-    try {
-      // Use our server-side API route to avoid CORS and rate limits
-      setCryptoData(await fetchCoins<CryptoData>(query ? 250 : 20))
-      setError(null)
-    } catch (err) {
-      setError('Failed to fetch crypto data')
-      console.error(err)
-    } finally {
-      setLoading(false)
-    }
-  }
+  // Хайлт, Watchlist хоёр топ 20-оос гадуурх криптог ч харуулна
+  const limit = query || filter === 'watchlist' ? 250 : 20
+  const { data: cryptoData = [], isPending, isError, isPlaceholderData, refetch } = useQuery<CryptoData[]>({
+    queryKey: ['crypto', limit],
+    queryFn: () => fetchCoins<CryptoData>(limit),
+    placeholderData: (previous) => previous, // Таб солиход хүснэгт алга болохгүй
+  })
 
   const handleSort = (column: string) => {
     if (sortBy === column) {
@@ -60,18 +49,12 @@ export default function CryptoTable({ query = '' }: { query?: string }) {
     }
   }
 
-  const toggleWatchlist = (id: string) => {
-    setWatchlist(prev =>
-      prev.includes(id) ? prev.filter(item => item !== id) : [...prev, id]
-    )
-  }
-
   const getFilteredData = () => {
     let filtered = query ? searchCoins(cryptoData, query) : [...cryptoData]
 
     switch (filter) {
       case 'watchlist':
-        filtered = filtered.filter(c => watchlist.includes(c.id))
+        filtered = filtered.filter(c => watchlist.has(c))
         break
       case 'gainers':
         filtered = filtered.filter(c => c.price_change_percentage_24h > 0)
@@ -88,7 +71,7 @@ export default function CryptoTable({ query = '' }: { query?: string }) {
     })
   }
 
-  if (loading) {
+  if (isPending) {
     return (
       <div className="card flex items-center justify-center h-64">
         <Loader2 className="w-8 h-8 animate-spin text-accent-blue" />
@@ -97,16 +80,28 @@ export default function CryptoTable({ query = '' }: { query?: string }) {
     )
   }
 
-  if (error) {
+  if (isError && !cryptoData.length) {
     return (
       <div className="card flex items-center justify-center h-64">
-        <p className="text-accent-red">{error}</p>
-        <button onClick={fetchCryptoData} className="ml-4 btn-primary">
+        <p className="text-accent-red">Failed to fetch crypto data</p>
+        <button onClick={() => refetch()} className="ml-4 btn-primary">
           Retry
         </button>
       </div>
     )
   }
+
+  const rows = getFilteredData()
+  const onWatchlist = filter === 'watchlist'
+  const emptyText = !onWatchlist
+    ? 'No coins found'
+    : watchlist.failed
+      ? 'Could not load your watchlist'
+      : !watchlist.loaded || isPlaceholderData
+        ? 'Loading your watchlist...'
+        : query
+          ? 'No coins found'
+          : 'No coins yet. Press the star next to a coin to add it'
 
   return (
     <div className="card overflow-hidden">
@@ -128,6 +123,13 @@ export default function CryptoTable({ query = '' }: { query?: string }) {
           ))}
         </div>
       </div>
+
+      {watchlist.error && (
+        <div role="alert" className="mb-4 flex items-center justify-between gap-4 text-sm text-accent-yellow">
+          {watchlist.error}
+          {watchlist.signedOut && <AuthButton />}
+        </div>
+      )}
 
       <div className="overflow-x-auto">
         <table className="w-full">
@@ -180,18 +182,20 @@ export default function CryptoTable({ query = '' }: { query?: string }) {
             </tr>
           </thead>
           <tbody>
-            {getFilteredData().map((crypto, index) => (
+            {rows.map((crypto, index) => (
               <tr
                 key={crypto.id}
                 className="border-b border-dark-600/50 hover:bg-dark-700/50 transition-colors"
               >
                 <td className="py-4 px-4">
                   <button
-                    onClick={() => toggleWatchlist(crypto.id)}
+                    onClick={() => watchlist.toggle(crypto)}
+                    aria-label={`Watch ${crypto.name}`}
+                    aria-pressed={watchlist.has(crypto)}
                     className="text-dark-400 hover:text-accent-yellow transition-colors"
                   >
                     <Star
-                      className={`w-4 h-4 ${watchlist.includes(crypto.id) ? 'fill-accent-yellow text-accent-yellow' : ''}`}
+                      className={`w-4 h-4 ${watchlist.has(crypto) ? 'fill-accent-yellow text-accent-yellow' : ''}`}
                     />
                   </button>
                 </td>
@@ -237,9 +241,15 @@ export default function CryptoTable({ query = '' }: { query?: string }) {
             ))}
           </tbody>
         </table>
-        {!getFilteredData().length && (
-          <p className="py-8 text-center text-dark-400">No coins found</p>
-        )}
+        {!rows.length &&
+          (onWatchlist && watchlist.signedOut ? (
+            <div className="flex flex-col items-center gap-4 py-8">
+              <p className="text-dark-400">Sign in to see your watchlist</p>
+              <AuthButton />
+            </div>
+          ) : (
+            <p className="py-8 text-center text-dark-400">{emptyText}</p>
+          ))}
       </div>
     </div>
   )

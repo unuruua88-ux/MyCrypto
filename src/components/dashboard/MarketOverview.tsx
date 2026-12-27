@@ -6,7 +6,7 @@ import { fetchCoins, type Coin } from '@/lib/coins'
 
 export default function MarketOverview() {
   const { data, isLoading } = useQuery<Coin[]>({
-    queryKey: ['crypto'],
+    queryKey: ['crypto', 20],
     queryFn: () => fetchCoins(20),
   })
 
