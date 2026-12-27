@@ -25,6 +25,11 @@ const features: PlanFeature[] = [
   { name: 'API access', free: false, pro: true },
 ]
 
+interface SubscriptionInfo {
+  ending: boolean // true: цуцалсан, endsAt өдөр дуусна
+  endsAt: string
+}
+
 // Wrap the main content in a separate component for Suspense
 export default function PricingPage() {
   return (
@@ -42,6 +47,9 @@ function PricingContent() {
   const [showSuccess, setShowSuccess] = useState(false)
   const [showCanceled, setShowCanceled] = useState(false)
   const [isPro, setIsPro] = useState(false)
+  const [subscription, setSubscription] = useState<SubscriptionInfo | null>(null)
+  const [changing, setChanging] = useState(false)
+  const [changeError, setChangeError] = useState('')
   const email = session?.user?.email
   const justPaid = searchParams.get('success') === 'true'
 
@@ -51,12 +59,13 @@ function PricingContent() {
     let timer: ReturnType<typeof setTimeout>
     let stopped = false
     const check = async (triesLeft: number) => {
-      const pro = await fetch('/api/stripe/status')
+      const data = await fetch('/api/stripe/status')
         .then((response) => response.json())
-        .then((data) => Boolean(data.isPro))
-        .catch(() => false)
+        .catch(() => null)
       if (stopped) return
+      const pro = Boolean(data?.isPro)
       setIsPro(pro)
+      setSubscription(data?.subscription ?? null)
       if (!pro && triesLeft > 0) timer = setTimeout(() => check(triesLeft - 1), 2000)
     }
     check(justPaid ? 10 : 0)
@@ -104,6 +113,30 @@ function PricingContent() {
       alert(error instanceof Error ? error.message : 'Failed to start checkout. Please try again.')
     } finally {
       setLoading(null)
+    }
+  }
+
+  const endDate = subscription
+    ? new Date(subscription.endsAt).toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' })
+    : ''
+
+  const changeSubscription = async (cancel: boolean) => {
+    if (cancel && !window.confirm(`Cancel your Pro subscription? You will keep Pro until ${endDate}.`)) return
+    setChanging(true)
+    setChangeError('')
+    try {
+      const response = await fetch('/api/stripe/subscription', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ cancel }),
+      })
+      const data = await response.json()
+      if (response.ok) setSubscription(data)
+      else setChangeError(data.error)
+    } catch {
+      setChangeError('Could not change your subscription. Please try again')
+    } finally {
+      setChanging(false)
     }
   }
 
@@ -256,6 +289,28 @@ function PricingContent() {
               </>
             )}
           </button>
+
+          {isPro && subscription && (
+            <div className="mb-6 p-4 bg-dark-700 rounded-xl text-sm space-y-3">
+              <p className={subscription.ending ? 'text-accent-yellow' : 'text-dark-200'}>
+                {subscription.ending
+                  ? `Canceled. You keep Pro until ${endDate} and will not be charged again.`
+                  : `Renews on ${endDate}`}
+              </p>
+              <button
+                onClick={() => changeSubscription(!subscription.ending)}
+                disabled={changing}
+                className={
+                  subscription.ending
+                    ? 'btn-primary disabled:opacity-50'
+                    : 'text-accent-red hover:underline disabled:opacity-50'
+                }
+              >
+                {changing ? 'Saving...' : subscription.ending ? 'Keep Pro' : 'Cancel subscription'}
+              </button>
+              {changeError && <p role="alert" className="text-accent-red">{changeError}</p>}
+            </div>
+          )}
 
           <div className="space-y-3">
             {features.map((feature) => (

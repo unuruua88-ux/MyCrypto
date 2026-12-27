@@ -15,3 +15,12 @@ export const USER_ID_KEY = 'mycryptoUserId'
 export function isPro(status?: string | null) {
   return status === 'active' || status === 'trialing'
 }
+
+// Захиалга хэзээ сунгагдах, эсвэл цуцлагдсан бол хэзээ дуусах
+export function periodInfo(subscription: Stripe.Subscription) {
+  const end = subscription.cancel_at ?? subscription.items.data[0].current_period_end
+  return {
+    ending: subscription.cancel_at_period_end || subscription.cancel_at != null,
+    endsAt: new Date(end * 1000).toISOString(),
+  }
+}
