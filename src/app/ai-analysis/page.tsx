@@ -1,86 +1,90 @@
 'use client'
 
 import { useState, useRef } from 'react'
+import { signIn, useSession } from 'next-auth/react'
 import { Upload, Brain, Target, AlertTriangle, TrendingUp, Loader2, X, Image as ImageIcon } from 'lucide-react'
 
 interface AnalysisResult {
+  symbol?: string | null
+  timeframe?: string | null
   trend: string
-  entryPoint: number
-  stopLoss: number
-  takeProfit1: number
-  takeProfit2: number
-  takeProfit3: number
-  riskReward: number
+  entryPoint?: number | null
+  stopLoss?: number | null
+  takeProfit1?: number | null
+  takeProfit2?: number | null
+  takeProfit3?: number | null
+  riskReward?: number | null
   confidence: number
   analysis: string
+}
+
+// AI зургаас уншиж чадаагүй үнийг зураасаар үзүүлнэ
+const formatPrice = (value?: number | null) =>
+  value == null ? '—' : value.toLocaleString(undefined, { maximumFractionDigits: 8 })
+
+// Том зургийг жижигрүүлж илгээнэ (Vercel нэг хүсэлтэд 4.5 MB хүртэл авна)
+async function readImage(file: File) {
+  const bitmap = await createImageBitmap(file)
+  const scale = Math.min(1, 1600 / Math.max(bitmap.width, bitmap.height))
+  const canvas = document.createElement('canvas')
+  canvas.width = Math.round(bitmap.width * scale)
+  canvas.height = Math.round(bitmap.height * scale)
+  const context = canvas.getContext('2d')!
+  context.fillStyle = '#fff'
+  context.fillRect(0, 0, canvas.width, canvas.height)
+  context.drawImage(bitmap, 0, 0, canvas.width, canvas.height)
+  return canvas.toDataURL('image/jpeg', 0.9)
 }
 
 export default function AIAnalysisPage() {
   const [selectedImage, setSelectedImage] = useState<string | null>(null)
   const [isAnalyzing, setIsAnalyzing] = useState(false)
   const [result, setResult] = useState<AnalysisResult | null>(null)
+  const [error, setError] = useState<string | null>(null)
+  const [language, setLanguage] = useState<'mn' | 'en'>('mn')
+  const { data: session } = useSession()
   const fileInputRef = useRef<HTMLInputElement>(null)
 
-  const handleImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0]
-    if (file) {
-      const reader = new FileReader()
-      reader.onloadend = () => {
-        setSelectedImage(reader.result as string)
-        setResult(null)
-      }
-      reader.readAsDataURL(file)
-    }
-  }
-
-  const handleDrop = (e: React.DragEvent) => {
-    e.preventDefault()
-    const file = e.dataTransfer.files[0]
-    if (file && file.type.startsWith('image/')) {
-      const reader = new FileReader()
-      reader.onloadend = () => {
-        setSelectedImage(reader.result as string)
-        setResult(null)
-      }
-      reader.readAsDataURL(file)
+  const selectFile = async (file?: File) => {
+    if (!file) return
+    setResult(null)
+    setError(null)
+    try {
+      setSelectedImage(await readImage(file))
+    } catch {
+      setError('This file could not be opened as an image')
     }
   }
 
   const analyzeChart = async () => {
     if (!selectedImage) return
+    if (!session) {
+      signIn('google', { callbackUrl: '/ai-analysis' })
+      return
+    }
 
     setIsAnalyzing(true)
-
-    // Simulate API call - will be replaced with real Gemini AI call
-    await new Promise(resolve => setTimeout(resolve, 3000))
-
-    // Mock result
-    setResult({
-      trend: 'BULLISH',
-      entryPoint: 44500,
-      stopLoss: 43200,
-      takeProfit1: 45800,
-      takeProfit2: 47200,
-      takeProfit3: 49000,
-      riskReward: 2.5,
-      confidence: 78,
-      analysis: `Based on the chart analysis, I can see a clear bullish pattern forming. The price has been consolidating near the support level and showing signs of a potential breakout.
-
-Key observations:
-1. Higher lows forming - indicating buyer strength
-2. Volume increasing on green candles
-3. RSI showing bullish divergence
-4. MACD about to cross bullish
-
-Recommendation: Consider entering a long position with proper risk management. Set stop loss below the recent swing low and scale out at multiple take profit levels.`,
-    })
-
-    setIsAnalyzing(false)
+    setError(null)
+    try {
+      const response = await fetch('/api/analyze', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ image: selectedImage, language }),
+      })
+      const data = await response.json()
+      if (!response.ok) throw new Error(data.error)
+      setResult(data)
+    } catch (error) {
+      setError((error instanceof Error && error.message) || 'Analysis failed. Please try again.')
+    } finally {
+      setIsAnalyzing(false)
+    }
   }
 
   const clearImage = () => {
     setSelectedImage(null)
     setResult(null)
+    setError(null)
     if (fileInputRef.current) {
       fileInputRef.current.value = ''
     }
@@ -89,9 +93,24 @@ Recommendation: Consider entering a long position with proper risk management. S
   return (
     <div className="space-y-6 animate-slide-up">
       {/* Header */}
-      <div>
-        <h1 className="text-3xl font-bold gradient-text">AI Chart Analysis</h1>
-        <p className="text-dark-400 mt-1">Upload a trading chart and let AI analyze it for you</p>
+      <div className="flex items-center justify-between flex-wrap gap-4">
+        <div>
+          <h1 className="text-3xl font-bold gradient-text">AI Chart Analysis</h1>
+          <p className="text-dark-400 mt-1">Upload a trading chart and let AI analyze it for you</p>
+        </div>
+        <div className="flex gap-1 bg-dark-700 rounded-lg p-1">
+          {(['mn', 'en'] as const).map((code) => (
+            <button
+              key={code}
+              onClick={() => setLanguage(code)}
+              className={`px-3 py-1.5 rounded-lg text-sm font-medium transition-colors ${
+                language === code ? 'bg-accent-purple text-white' : 'text-dark-400 hover:text-white'
+              }`}
+            >
+              {code === 'mn' ? 'Монгол' : 'English'}
+            </button>
+          ))}
+        </div>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
@@ -104,7 +123,10 @@ Recommendation: Consider entering a long position with proper risk management. S
 
           {!selectedImage ? (
             <div
-              onDrop={handleDrop}
+              onDrop={(e) => {
+                e.preventDefault()
+                selectFile(e.dataTransfer.files[0])
+              }}
               onDragOver={(e) => e.preventDefault()}
               className="border-2 border-dashed border-dark-600 rounded-xl p-8 text-center hover:border-accent-blue transition-colors cursor-pointer"
               onClick={() => fileInputRef.current?.click()}
@@ -119,7 +141,7 @@ Recommendation: Consider entering a long position with proper risk management. S
                 ref={fileInputRef}
                 type="file"
                 accept="image/*"
-                onChange={handleImageUpload}
+                onChange={(e) => selectFile(e.target.files?.[0])}
                 className="hidden"
               />
             </div>
@@ -145,8 +167,12 @@ Recommendation: Consider entering a long position with proper risk management. S
               className="btn-success w-full mt-4 flex items-center justify-center gap-2"
             >
               <Brain className="w-5 h-5" />
-              Analyze with AI
+              {session ? 'Analyze with AI' : 'Sign in to analyze'}
             </button>
+          )}
+
+          {error && (
+            <p className="mt-4 p-4 bg-accent-red/10 text-accent-red rounded-lg text-sm">{error}</p>
           )}
 
           {isAnalyzing && (
@@ -171,6 +197,10 @@ Recommendation: Consider entering a long position with proper risk management. S
             </div>
           ) : (
             <div className="space-y-4">
+              {(result.symbol || result.timeframe) && (
+                <p className="font-semibold">{[result.symbol, result.timeframe].filter(Boolean).join(' · ')}</p>
+              )}
+
               {/* Trend Badge */}
               <div className="flex items-center justify-between">
                 <span className="text-dark-400">Trend</span>
@@ -206,14 +236,14 @@ Recommendation: Consider entering a long position with proper risk management. S
                     <Target className="w-4 h-4" />
                     Entry Point
                   </div>
-                  <p className="text-xl font-bold">${result.entryPoint.toLocaleString()}</p>
+                  <p className="text-xl font-bold">{formatPrice(result.entryPoint)}</p>
                 </div>
                 <div>
                   <div className="flex items-center gap-2 text-accent-red text-sm mb-1">
                     <AlertTriangle className="w-4 h-4" />
                     Stop Loss
                   </div>
-                  <p className="text-xl font-bold text-accent-red">${result.stopLoss.toLocaleString()}</p>
+                  <p className="text-xl font-bold text-accent-red">{formatPrice(result.stopLoss)}</p>
                 </div>
               </div>
 
@@ -226,15 +256,15 @@ Recommendation: Consider entering a long position with proper risk management. S
                 <div className="grid grid-cols-3 gap-2">
                   <div className="p-3 bg-accent-green/10 rounded-lg text-center">
                     <p className="text-xs text-dark-400">TP1</p>
-                    <p className="font-semibold text-accent-green">${result.takeProfit1.toLocaleString()}</p>
+                    <p className="font-semibold text-accent-green">{formatPrice(result.takeProfit1)}</p>
                   </div>
                   <div className="p-3 bg-accent-green/10 rounded-lg text-center">
                     <p className="text-xs text-dark-400">TP2</p>
-                    <p className="font-semibold text-accent-green">${result.takeProfit2.toLocaleString()}</p>
+                    <p className="font-semibold text-accent-green">{formatPrice(result.takeProfit2)}</p>
                   </div>
                   <div className="p-3 bg-accent-green/10 rounded-lg text-center">
                     <p className="text-xs text-dark-400">TP3</p>
-                    <p className="font-semibold text-accent-green">${result.takeProfit3.toLocaleString()}</p>
+                    <p className="font-semibold text-accent-green">{formatPrice(result.takeProfit3)}</p>
                   </div>
                 </div>
               </div>
@@ -242,7 +272,7 @@ Recommendation: Consider entering a long position with proper risk management. S
               {/* Risk/Reward */}
               <div className="flex items-center justify-between p-3 bg-dark-700 rounded-lg">
                 <span className="text-dark-400">Risk/Reward Ratio</span>
-                <span className="font-bold text-accent-blue">1:{result.riskReward}</span>
+                <span className="font-bold text-accent-blue">{result.riskReward == null ? '—' : `1:${result.riskReward}`}</span>
               </div>
 
               {/* Analysis Text */}
@@ -250,6 +280,7 @@ Recommendation: Consider entering a long position with proper risk management. S
                 <p className="text-dark-400 text-sm mb-2">AI Analysis</p>
                 <p className="text-sm leading-relaxed whitespace-pre-line">{result.analysis}</p>
               </div>
+              <p className="text-dark-400 text-xs">AI can be wrong. This is not financial advice.</p>
             </div>
           )}
         </div>
