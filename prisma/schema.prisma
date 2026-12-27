@@ -49,6 +49,13 @@ model User {
 
   // Custom fields
   walletAddress String?   @unique
+
+  // Stripe Pro subscription
+  stripeCustomerId     String?
+  stripeSubscriptionId String?
+  subscriptionStatus   String?   // active, trialing, past_due, canceled...
+  currentPeriodEnd     DateTime?
+
   createdAt     DateTime  @default(now())
   updatedAt     DateTime  @updatedAt
 

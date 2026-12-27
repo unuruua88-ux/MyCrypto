@@ -1,51 +1,64 @@
 'use client'
 
+import { useQuery } from '@tanstack/react-query'
 import { TrendingUp, TrendingDown } from 'lucide-react'
 
-const topMovers = [
-  { symbol: 'SOL', name: 'Solana', price: 98.45, change: 15.2, isPositive: true },
-  { symbol: 'AVAX', name: 'Avalanche', price: 35.67, change: 12.8, isPositive: true },
-  { symbol: 'LINK', name: 'Chainlink', price: 18.92, change: 8.5, isPositive: true },
-  { symbol: 'DOGE', name: 'Dogecoin', price: 0.082, change: -5.3, isPositive: false },
-  { symbol: 'XRP', name: 'Ripple', price: 0.54, change: -3.2, isPositive: false },
-]
+interface Coin {
+  id: string
+  symbol: string
+  name: string
+  image: string
+  current_price: number
+  price_change_percentage_24h: number | null
+}
 
 export default function MarketOverview() {
+  const { data, isLoading } = useQuery<Coin[]>({
+    queryKey: ['crypto'],
+    queryFn: async () => {
+      const response = await fetch('/api/crypto')
+      if (!response.ok) throw new Error('Failed to fetch data')
+      return response.json()
+    },
+  })
+
+  // 24 цагт хамгийн их хөдөлсөн 5 зоос
+  const topMovers = [...(data ?? [])]
+    .map((coin) => ({ ...coin, change: coin.price_change_percentage_24h ?? 0 }))
+    .sort((a, b) => Math.abs(b.change) - Math.abs(a.change))
+    .slice(0, 5)
+
   return (
     <div className="card h-full">
-      <div className="flex items-center justify-between mb-4">
-        <h3 className="font-semibold text-lg">Top Movers</h3>
-        <button className="text-accent-blue text-sm hover:underline">View All</button>
-      </div>
+      <h3 className="font-semibold text-lg mb-4">Top Movers (24h)</h3>
+
+      {!topMovers.length && (
+        <p className="text-dark-400 text-sm">{isLoading ? 'Loading...' : 'Price data is unavailable'}</p>
+      )}
 
       <div className="space-y-4">
-        {topMovers.map((coin) => (
-          <div
-            key={coin.symbol}
-            className="flex items-center justify-between p-3 bg-dark-700 rounded-lg hover:bg-dark-600 transition-colors cursor-pointer"
-          >
-            <div className="flex items-center gap-3">
-              <div className="w-10 h-10 bg-dark-600 rounded-full flex items-center justify-center font-bold text-sm">
-                {coin.symbol.slice(0, 2)}
+        {topMovers.map((coin) => {
+          const isPositive = coin.change >= 0
+          const Icon = isPositive ? TrendingUp : TrendingDown
+          return (
+            <div key={coin.id} className="flex items-center justify-between p-3 bg-dark-700 rounded-lg">
+              <div className="flex items-center gap-3">
+                <img src={coin.image} alt={coin.name} className="w-10 h-10 rounded-full" />
+                <div>
+                  <p className="font-medium uppercase">{coin.symbol}</p>
+                  <p className="text-dark-400 text-sm">{coin.name}</p>
+                </div>
               </div>
-              <div>
-                <p className="font-medium">{coin.symbol}</p>
-                <p className="text-dark-400 text-sm">{coin.name}</p>
-              </div>
-            </div>
-            <div className="text-right">
-              <p className="font-medium">${coin.price.toLocaleString()}</p>
-              <div className={`flex items-center justify-end gap-1 text-sm ${coin.isPositive ? 'text-accent-green' : 'text-accent-red'}`}>
-                {coin.isPositive ? (
-                  <TrendingUp className="w-3 h-3" />
-                ) : (
-                  <TrendingDown className="w-3 h-3" />
-                )}
-                <span>{coin.isPositive ? '+' : ''}{coin.change}%</span>
+              <div className="text-right">
+                <p className="font-medium">${coin.current_price.toLocaleString(undefined, { maximumFractionDigits: 6 })}</p>
+                <div className={`flex items-center justify-end gap-1 text-sm ${isPositive ? 'text-accent-green' : 'text-accent-red'}`}>
+                  <Icon className="w-3 h-3" />
+                  <span>{isPositive ? '+' : ''}{coin.change.toFixed(2)}%</span>
+                </div>
               </div>
             </div>
-          </div>
-        ))}
+          )
+        })}
       </div>
     </div>
   )

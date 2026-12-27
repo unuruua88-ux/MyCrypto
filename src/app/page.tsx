@@ -1,6 +1,6 @@
 import CryptoTable from '@/components/dashboard/CryptoTable'
 import MarketOverview from '@/components/dashboard/MarketOverview'
-import PriceChart from '@/components/dashboard/PriceChart'
+import TradingViewChart from '@/components/dashboard/TradingViewChart'
 import QuickStats from '@/components/dashboard/QuickStats'
 
 export default function Home() {
@@ -17,21 +17,18 @@ export default function Home() {
       {/* Quick Stats */}
       <QuickStats />
 
-      {/* Main Grid */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        {/* Price Chart - Takes 2 columns */}
-        <div className="lg:col-span-2">
-          <PriceChart />
-        </div>
+      {/* TradingView Chart - Full Width */}
+      <TradingViewChart height={500} />
 
-        {/* Market Overview */}
+      {/* Market Overview */}
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <div className="lg:col-span-2">
+          <CryptoTable />
+        </div>
         <div>
           <MarketOverview />
         </div>
       </div>
-
-      {/* Crypto Table */}
-      <CryptoTable />
     </div>
   )
 }

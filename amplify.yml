@@ -7,7 +7,7 @@ frontend:
     build:
       commands:
         # Amplify-ийн хувьсагчдыг ажиллаж буй Next.js серверт хүргэнэ
-        - env | grep -E '^(NEXTAUTH_|GOOGLE_|DATABASE_URL)' >> .env.production || true
+        - env | grep -E '^(NEXTAUTH_|GOOGLE_|STRIPE_|NEXT_PUBLIC_|DATABASE_URL)' >> .env.production || true
         - npm run build
   artifacts:
     baseDirectory: .next

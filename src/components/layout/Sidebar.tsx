@@ -11,6 +11,7 @@ import {
   Bell,
   Settings,
   TrendingUp,
+  Crown,
 } from 'lucide-react'
 
 const menuItems = [
@@ -21,6 +22,7 @@ const menuItems = [
   { name: 'Trade', href: '/trade', icon: LineChart },
   { name: 'History', href: '/history', icon: History },
   { name: 'Alerts', href: '/alerts', icon: Bell },
+  { name: 'Pricing', href: '/pricing', icon: Crown },
   { name: 'Settings', href: '/settings', icon: Settings },
 ]
 
@@ -32,11 +34,11 @@ export default function Sidebar() {
       {/* Logo */}
       <div className="p-6 border-b border-dark-600">
         <Link href="/" className="flex items-center gap-3">
-          <div className="w-10 h-10 bg-gradient-to-br from-accent-green to-accent-blue rounded-xl flex items-center justify-center">
-            <TrendingUp className="w-6 h-6 text-dark-900" />
+          <div className="w-10 h-10 bg-gradient-to-br from-accent-purple to-accent-red rounded-xl flex items-center justify-center">
+            <TrendingUp className="w-6 h-6 text-white" />
           </div>
           <div>
-            <h1 className="font-bold text-lg">CryptoTrader</h1>
+            <h1 className="font-bold text-lg">MyCrypto</h1>
             <p className="text-xs text-dark-400">Pro Platform</p>
           </div>
         </Link>
@@ -70,9 +72,10 @@ export default function Sidebar() {
         <div className="card-hover p-4 bg-gradient-to-r from-accent-purple/10 to-accent-blue/10 border-accent-purple/20">
           <p className="text-sm font-medium">Upgrade to Pro</p>
           <p className="text-xs text-dark-400 mt-1">Get unlimited AI analysis</p>
-          <button className="btn-primary w-full mt-3 text-sm">
+          <Link href="/pricing" className="btn-primary w-full mt-3 text-sm flex items-center justify-center gap-2">
+            <Crown className="w-4 h-4" />
             Upgrade Now
-          </button>
+          </Link>
         </div>
       </div>
     </aside>

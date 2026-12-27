@@ -4,11 +4,12 @@ import './globals.css'
 import Navbar from '@/components/layout/Navbar'
 import Sidebar from '@/components/layout/Sidebar'
 import { Providers } from '@/components/providers/Providers'
+import TradingViewTicker from '@/components/dashboard/TradingViewTicker'
 
 const inter = Inter({ subsets: ['latin'] })
 
 export const metadata: Metadata = {
-  title: 'CryptoTrader Pro - AI-Powered Trading Platform',
+  title: 'MyCrypto - AI-Powered Trading Platform',
   description: 'Modern cryptocurrency trading platform with AI chart analysis',
 }
 
@@ -21,7 +22,10 @@ export default function RootLayout({
     <html lang="en" className="dark">
       <body className={`${inter.className} bg-dark-900 text-white`}>
         <Providers>
-          <div className="flex h-screen overflow-hidden">
+          {/* Live Price Ticker */}
+          <TradingViewTicker />
+
+          <div className="flex h-[calc(100vh-46px)] overflow-hidden">
             {/* Sidebar */}
             <Sidebar />
 
