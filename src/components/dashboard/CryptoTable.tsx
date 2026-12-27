@@ -1,7 +1,7 @@
 'use client'
 
 import { useState, useEffect } from 'react'
-import { searchCoins } from '@/lib/coins'
+import { fetchCoins, searchCoins } from '@/lib/coins'
 import { Star, TrendingUp, TrendingDown, ArrowUpDown, Loader2 } from 'lucide-react'
 
 interface CryptoData {
@@ -41,10 +41,7 @@ export default function CryptoTable({ query = '' }: { query?: string }) {
   const fetchCryptoData = async () => {
     try {
       // Use our server-side API route to avoid CORS and rate limits
-      const response = await fetch(query ? '/api/crypto?limit=250' : '/api/crypto')
-      if (!response.ok) throw new Error('Failed to fetch data')
-      const data = await response.json()
-      setCryptoData(data)
+      setCryptoData(await fetchCoins<CryptoData>(query ? 250 : 20))
       setError(null)
     } catch (err) {
       setError('Failed to fetch crypto data')

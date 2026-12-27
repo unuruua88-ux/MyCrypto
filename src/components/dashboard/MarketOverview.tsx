@@ -2,16 +2,12 @@
 
 import { useQuery } from '@tanstack/react-query'
 import { TrendingUp, TrendingDown } from 'lucide-react'
-import type { Coin } from '@/lib/coins'
+import { fetchCoins, type Coin } from '@/lib/coins'
 
 export default function MarketOverview() {
   const { data, isLoading } = useQuery<Coin[]>({
     queryKey: ['crypto'],
-    queryFn: async () => {
-      const response = await fetch('/api/crypto')
-      if (!response.ok) throw new Error('Failed to fetch data')
-      return response.json()
-    },
+    queryFn: () => fetchCoins(20),
   })
 
   // 24 цагт хамгийн их хөдөлсөн 5 зоос

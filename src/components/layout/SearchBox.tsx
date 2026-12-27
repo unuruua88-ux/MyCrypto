@@ -4,7 +4,7 @@ import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { useQuery } from '@tanstack/react-query'
 import { Search } from 'lucide-react'
-import { searchCoins, type Coin } from '@/lib/coins'
+import { fetchCoins, searchCoins, type Coin } from '@/lib/coins'
 import { formatPrice } from '@/lib/format'
 
 export default function SearchBox() {
@@ -16,11 +16,7 @@ export default function SearchBox() {
   // Жагсаалтыг хайж эхлэх үед л татна
   const { data, isLoading } = useQuery<Coin[]>({
     queryKey: ['crypto', 250],
-    queryFn: async () => {
-      const response = await fetch('/api/crypto?limit=250')
-      if (!response.ok) throw new Error('Failed to fetch data')
-      return response.json()
-    },
+    queryFn: () => fetchCoins(250),
     enabled: open && text !== '',
   })
   const results = searchCoins(data ?? [], text).slice(0, 6)
