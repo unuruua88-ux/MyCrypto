@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react'
 import { Wallet, ExternalLink, Copy, LogOut, Check } from 'lucide-react'
+import { useDismiss } from '@/lib/useDismiss'
 
 const REMEMBER_KEY = 'walletConnected'
 
@@ -69,22 +70,7 @@ export default function WalletButton() {
     }
   }, [address, chainId, open])
 
-  // Гадна талд дарах эсвэл Escape дарахад цэс хаагдана
-  useEffect(() => {
-    if (!open) return
-    const onClick = (e: MouseEvent) => {
-      if (!box.current?.contains(e.target as Node)) setOpen(false)
-    }
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setOpen(false)
-    }
-    document.addEventListener('mousedown', onClick)
-    document.addEventListener('keydown', onKey)
-    return () => {
-      document.removeEventListener('mousedown', onClick)
-      document.removeEventListener('keydown', onKey)
-    }
-  }, [open])
+  useDismiss(box, open, setOpen)
 
   const connect = async () => {
     setError('')

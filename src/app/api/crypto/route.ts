@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
-import type { Coin } from '@/lib/coins'
+import { getMarketCoins } from '@/lib/market'
 
 export const dynamic = 'force-dynamic'
 
@@ -7,13 +7,7 @@ export async function GET(request: NextRequest) {
   // Хайлтад 250, бусад газарт 20 зоос
   const limit = request.nextUrl.searchParams.get('limit') === '250' ? 250 : 20
   try {
-    // CoinGecko-гийн үнэгүй хязгаарт багтахын тулд нэг л хариуг 30 секунд хадгалж, хоёуланд нь ашиглана
-    const response = await fetch(
-      'https://api.coingecko.com/api/v3/coins/markets?vs_currency=usd&order=market_cap_desc&per_page=250&page=1&price_change_percentage=24h,7d',
-      { next: { revalidate: 30 } }
-    )
-    if (!response.ok) throw new Error(`CoinGecko: ${response.status}`)
-    const coins: (Coin & Record<string, unknown>)[] = await response.json()
+    const coins = await getMarketCoins()
     return NextResponse.json(
       coins.slice(0, limit).map((coin) => ({
         id: coin.id,
